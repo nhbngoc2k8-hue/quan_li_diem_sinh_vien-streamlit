@@ -1,63 +1,82 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+import streamlit as st
 
-# 1. Tạo frame:
-tieude = ["Ho va tên:", "Điem chuyen cần:", "Điểm giua kì:", "Điểm cuối kì:"]
-sv1 = ["Nguyễn Minh Anh", 9.0, 8.0, 8.5]
-sv2 = ["Tran Hoàng Nam", 8.5, 7.5, 8.0]
-sv3 = ["Lê Thị Thu Hà", 10.0, 9.0, 9.5]
-sv4 = ["Phạm Đức Huy", 7.5, 6.5, 7.0]
-sv5 = ["Hoàng Ngọc Lan", 9.5, 8.5, 9.0]
-sv6 = ["Đỗ Tuấn Kiệt", 8.0, 7.0, 7.5]
-sv7 = ["Vũ Phương Thảo", 9.0, 8.0, 8.5]
-sv8 = ["Bùi Quốc Bảo", 7.0, 6.0, 6.5]
-sv9 = ["Đặng Khánh Linh", 8.5, 9.0, 8.0]
-sv10 = ["Ngô Gia Huy", 9.5, 7.5, 8.0]
-ds = [sv1, sv2, sv3, sv4, sv5, sv6, sv7, sv8, sv9, sv10]
+st.set_page_config(page_title="Quản lý điểm sinh viên", layout="wide")
+st.title("QUẢN LÝ ĐIỂM SINH VIÊN")
 
-# 2. Tính điểm tổng kết và xếp loại:
-def tinh(sv):
-    for i in range(4):
-        print(tieude[i], sv[i])
+ds = [
+    ["Nguyễn Minh Anh", 9.0, 8.0, 8.5],
+    ["Tran Hoàng Nam", 8.5, 7.5, 8.0],
+    ["Lê Thị Thu Hà", 10.0, 9.0, 9.5],
+    ["Phạm Đức Huy", 7.5, 6.5, 7.0],
+    ["Hoàng Ngọc Lan", 9.5, 8.5, 9.0],
+    ["Đỗ Tuấn Kiệt", 8.0, 7.0, 7.5],
+    ["Vũ Phương Thảo", 9.0, 8.0, 8.5],
+    ["Bùi Quốc Bảo", 7.0, 6.0, 6.5],
+    ["Đặng Khánh Linh", 8.5, 9.0, 8.0],
+    ["Ngô Gia Huy", 9.5, 7.5, 8.0],
+]
 
-    diem = round(0.2 * sv[1] + 0.3 * sv[2] + 0.5 * sv[3], 2)
-    print("Điểm tổng kết:", diem)
+def xep_loai(diem):
     if diem >= 8.5:
-        print("Xep loại: Gioi")
+        return "Giỏi"
     elif diem >= 7.0:
-        print("Xếp loại: Khá")
+        return "Khá"
     elif diem >= 5.0:
-        print("Xep loại: Trung bình")
-    else:
-        print("Xếp loại: Yếu")
+        return "Trung bình"
+    return "Yếu"
 
-for item in ds:
-    tinh(item)
-    print(" **********")
+rows = []
+for sv in ds:
+    tong_ket = round(0.2 * sv[1] + 0.3 * sv[2] + 0.5 * sv[3], 2)
+    rows.append({
+        "Họ tên": sv[0],
+        "Chuyên cần": sv[1],
+        "Giữa kỳ": sv[2],
+        "Cuối kỳ": sv[3],
+        "Tổng kết": tong_ket,
+        "Xếp loại": xep_loai(tong_ket),
+    })
 
-# 3. Thống kê:
-ds_diem = [round(0.2 * sv[1] + 0.3 * sv[2] + 0.5 * sv[3], 2) for sv in ds]
+df = pd.DataFrame(rows)
 
-diem_tb_lop = round(sum(ds_diem) / len(ds_diem), 2)
-diem_max = max(ds_diem)
-diem_min = min(ds_diem)
-sv_max = ds[ds_diem.index(diem_max)][0]
-sv_min = ds[ds_diem.index(diem_min)][0]
-so_sv_dat = sum(1 for d in ds_diem if d >= 5.0)
+st.subheader("Bảng điểm sinh viên")
+st.dataframe(df, use_container_width=True, hide_index=True)
 
-print("Điem tong ket trung binh cua lop:", diem_tb_lop)
-print("Sinh vien điem cao nhat:", sv_max, "-", diem_max)
-print("Sinh vien điểm thấp nhất:", sv_min, "-", diem_min)
-print("Số sinh viên đạt (>= 5.0):", so_sv_dat)
+diem_tb = round(df["Tổng kết"].mean(), 2)
+sv_max = df.loc[df["Tổng kết"].idxmax()]
+sv_min = df.loc[df["Tổng kết"].idxmin()]
+so_dat = int((df["Tổng kết"] >= 5.0).sum())
 
-# 4. Vẽ biểu đồ (Yêu cầu 5):
-ten_sv = [sv[0] for sv in ds]
-y_pos = np.arange(len(ten_sv))
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Điểm trung bình lớp", f"{diem_tb:.2f}")
+c2.metric("Điểm cao nhất", f"{sv_max['Tổng kết']:.2f}", sv_max["Họ tên"])
+c3.metric("Điểm thấp nhất", f"{sv_min['Tổng kết']:.2f}", sv_min["Họ tên"])
+c4.metric("Số sinh viên đạt (≥ 5.0)", f"{so_dat}/{len(df)}")
 
+st.divider()
+
+st.subheader("Tra cứu chi tiết sinh viên")
+ten_chon = st.selectbox("Chọn một sinh viên:", df["Họ tên"].tolist())
+sv_chon = df[df["Họ tên"] == ten_chon].iloc[0]
+
+s1, s2, s3, s4, s5 = st.columns(5)
+s1.metric("Chuyên cần", f"{sv_chon['Chuyên cần']:.2f}")
+s2.metric("Giữa kỳ", f"{sv_chon['Giữa kỳ']:.2f}")
+s3.metric("Cuối kỳ", f"{sv_chon['Cuối kỳ']:.2f}")
+s4.metric("Tổng kết", f"{sv_chon['Tổng kết']:.2f}")
+s5.metric("Xếp loại", sv_chon["Xếp loại"])
+
+st.divider()
+
+st.subheader("Biểu đồ điểm tổng kết")
+y_pos = np.arange(len(df))
 fig, ax = plt.subplots(figsize=(9, 4.8))
-ax.barh(y_pos, ds_diem, color="#4C8DF6")
+ax.barh(y_pos, df["Tổng kết"], color="#4C8DF6")
 ax.set_yticks(y_pos)
-ax.set_yticklabels(ten_sv)
+ax.set_yticklabels(df["Họ tên"])
 ax.invert_yaxis()
 ax.set_xlim(0, 10)
 ax.set_xlabel("Điểm tổng kết")
@@ -65,10 +84,11 @@ ax.set_ylabel("Tên sinh viên")
 ax.set_title("Biểu đồ điểm tổng kết của 10 sinh viên")
 ax.grid(axis="x", linestyle="--", alpha=0.5)
 
-for i, v in enumerate(ds_diem):
+for i, v in enumerate(df["Tổng kết"]):
     ax.text(v + 0.15, i, f"{v:.2f}", va="center", fontsize=9)
 
 plt.tight_layout()
-plt.savefig("bieu_do_yeu_cau_5.png", dpi=150)
-st.markdown("---")
+st.pyplot(fig)
+
+st.divider()
 st.caption("Người tạo: Ngô Hoàng Bảo Ngọc — MSSV: 082308008772")
